@@ -1,0 +1,199 @@
+/* ==========================================================================
+   Floating contact buttons - Call (left) / WhatsApp (right)
+
+   Kept in its own file so the shared styles.css stays untouched.
+
+   Matte finish modelled on the Carlux Studio buttons: a flat diagonal brand
+   gradient and a single soft coloured drop shadow - no inner highlights, no
+   specular sheen, no rim. Nothing glossy. A faint slow ring is the only motion.
+   ========================================================================== */
+
+/* Pinned to the bottom corners, one button against each edge. */
+.float-actions {
+    position: fixed;
+    left: 22px;
+    right: 22px;
+    bottom: 22px;
+    z-index: 9999;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+}
+
+.float-actions > * {
+    pointer-events: auto;
+}
+
+.float-btn {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    text-decoration: none;
+    isolation: isolate;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .2s cubic-bezier(.2, .7, .2, 1), box-shadow .2s ease;
+}
+
+.float-btn svg {
+    position: relative;
+    z-index: 2;
+}
+
+.float-btn:focus-visible {
+    outline: 3px solid #ffc107;
+    outline-offset: 5px;
+}
+
+/* ---------- WhatsApp ---------- */
+.float-wa {
+    background-image: linear-gradient(135deg, #34CE6C 0%, #25D366 55%, #1BA355 100%);
+    box-shadow: 0 10px 28px rgba(37, 211, 102, 0.40);
+}
+
+.float-wa:hover,
+.float-wa:focus-visible {
+    box-shadow: 0 14px 34px rgba(37, 211, 102, 0.48);
+}
+
+/* ---------- Call ---------- */
+.float-call {
+    background-image: linear-gradient(135deg, #4B41A8 0%, #393185 55%, #2A2470 100%);
+    box-shadow: 0 10px 28px rgba(57, 49, 133, 0.42);
+}
+
+.float-call:hover,
+.float-call:focus-visible {
+    box-shadow: 0 14px 34px rgba(57, 49, 133, 0.50);
+}
+
+.float-btn:hover,
+.float-btn:focus-visible {
+    transform: translateY(-3px) scale(1.04);
+}
+
+.float-btn:active {
+    transform: translateY(-1px) scale(1.01);
+    transition-duration: .09s;
+}
+
+/* ---------- Ping: one faint, slow ring ---------- */
+.float-btn::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    opacity: 0;
+    z-index: 0;
+    animation: floatPing 3.6s cubic-bezier(.16, .72, .3, 1) infinite;
+}
+
+.float-wa::before {
+    color: #25D366;
+}
+
+.float-call::before {
+    color: #4C42A8;
+}
+
+@keyframes floatPing {
+    0%   { transform: scale(1);    opacity: .4; }
+    55%  { transform: scale(1.5);  opacity: 0; }
+    100% { transform: scale(1.5);  opacity: 0; }
+}
+
+/* ---------- Tooltips ---------- */
+.float-tip {
+    position: absolute;
+    top: 50%;
+    background: #161616;
+    color: #fff;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    padding: 9px 13px;
+    border-radius: 7px;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 3;
+    transition: opacity .18s ease, transform .18s ease;
+}
+
+.float-tip::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    background: #161616;
+    transform: translateY(-50%) rotate(45deg);
+}
+
+/* Call is on the left, so its tip opens to the right; WhatsApp mirrors it. */
+.float-call .float-tip {
+    left: calc(100% + 14px);
+    transform: translateY(-50%) translateX(-6px);
+}
+
+.float-call .float-tip::before {
+    left: -4px;
+}
+
+.float-wa .float-tip {
+    right: calc(100% + 14px);
+    transform: translateY(-50%) translateX(6px);
+}
+
+.float-wa .float-tip::before {
+    right: -4px;
+}
+
+.float-btn:hover .float-tip,
+.float-btn:focus-visible .float-tip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+}
+
+@media (max-width: 600px) {
+    .float-actions {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+    }
+
+    .float-btn {
+        width: 58px;
+        height: 58px;
+    }
+
+    .float-tip {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .float-btn,
+    .float-tip {
+        transition: none;
+    }
+
+    .float-btn::before {
+        animation: none;
+        opacity: 0;
+    }
+
+    .float-btn:hover,
+    .float-btn:focus-visible,
+    .float-btn:active {
+        transform: none;
+    }
+}

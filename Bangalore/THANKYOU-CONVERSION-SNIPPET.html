@@ -1,0 +1,91 @@
+<!--
+================================================================================
+  Europe Study Centre — Google Ads conversion snippet for the THANK-YOU pages
+  Google Ads account: AW-690448207
+
+  FOR: whoever maintains europestudycentre.com (the CodeIgniter site)
+
+  WHY THIS IS NEEDED
+    The landing pages (/webinar/<city>) are already tagged and working.
+    The thank-you pages (/thankyou/<city>) currently have NO Google Ads tag —
+    verified live: 0 conversion pings, no AW-690448207 present.
+
+    The lead conversion is counted when the visitor reaches the thank-you page.
+    Because that page is untagged, Google is never told a conversion happened,
+    so Google Ads reports 0 conversions even though the forms work correctly.
+    Tag Assistant shows this as "Pages Tagged: 1/2".
+
+  WHERE IT GOES
+    In the <head> of the thank-you view — the one rendered at:
+        /thankyou/chennai
+        /thankyou/coimbatore
+        /thankyou/trichy
+        /thankyou/banglore
+    These are served by the same view with a $location switch, so this is
+    normally ONE edit that covers all four cities.
+
+  ALTERNATIVE (do ONE of these, never both — it would double-count)
+    If tags are managed in GTM (container GTM-KSLZLXKD is already on the page),
+    create a Google Ads Conversion tag instead:
+        Conversion ID:    690448207
+        Conversion Label: OaPGCLms6tgcEM_OnckC
+        Trigger:          Page View on /thankyou/
+================================================================================
+-->
+
+<!-- BLOCK 1 — Google tag (gtag.js). Add once, high in <head>. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-690448207"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'AW-690448207');
+</script>
+
+<!-- BLOCK 2 — "PC - LP - Thank You" conversion. Fires once per visitor session. -->
+<script>
+(function () {
+  /* Guarded so a refresh, a back-button return, or re-opening the thank-you
+     URL does not report the same lead as a second conversion. transaction_id
+     also lets Google de-duplicate server-side. */
+  /* Key is per-page: all thank-you pages share one origin, so a single global
+     key would let a conversion on /thankyou/chennai suppress a genuine one on
+     /thankyou/coimbatore later in the same session. */
+  var KEY = 'esc_ty_conversion:' + location.pathname;
+  var txn;
+  try {
+    txn = sessionStorage.getItem(KEY);
+    if (txn) { return; }                    /* already counted this session */
+    txn = 'ty-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem(KEY, txn);
+  } catch (err) {
+    /* private mode / storage blocked — still fire, just without dedupe */
+    txn = 'ty-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+  }
+  gtag('event', 'conversion', {
+    'send_to': 'AW-690448207/OaPGCLms6tgcEM_OnckC',
+    'value': 1.0,
+    'currency': 'INR',
+    'transaction_id': txn
+  });
+})();
+</script>
+
+<!--
+================================================================================
+  HOW TO VERIFY AFTER INSTALLING
+    1. Open tagassistant.google.com → Add domain → the landing page URL.
+    2. Complete the form so you land on the thank-you page.
+    3. You should now see:
+         - "Pages Tagged: 2/2"
+         - a "Conversion" hit on the thank-you page for AW-690448207
+    4. Refresh the thank-you page — NO second conversion should fire.
+    5. In Google Ads → Tools → Conversions, "PC - LP - Thank You" should move to
+       "Recording conversions" within 3–24 hours (it is not instant).
+
+  NOTE ON CAMPAIGN ATTRIBUTION
+    A conversion from a direct visit is recorded but attributed to no campaign.
+    To see it against a campaign, arrive via a real ad click (which carries the
+    gclid), then complete the form.
+================================================================================
+-->
