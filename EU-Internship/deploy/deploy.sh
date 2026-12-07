@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Push the EU Internship landing page to the client preview:
+# Push the Study in Europe (Masters & Bachelors) webinar page to the client preview:
 #   https://esc.demo.profitcast.com
 # Run from Git Bash on this computer (uses the SSH key in ~/.ssh):
 #   bash deploy/deploy.sh --setup   first time only: nginx site + HTTPS certificate
