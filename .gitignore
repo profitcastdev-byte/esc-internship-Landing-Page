@@ -32,3 +32,6 @@ desktop.ini
 
 # Claude local settings
 .claude/settings.local.json
+
+# ChatGPT Ads Conversions API key (Bangalore PHP page) - never commit
+blr-chatgpt-ads/chatgpt-capi-config.php

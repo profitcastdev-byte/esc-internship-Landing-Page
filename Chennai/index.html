@@ -2,6 +2,27 @@
 <html lang="en">
 
 <head>
+<!-- CHATGPT-ADS-PIXEL-START : OpenAI Measurement Pixel (pixel WQTcMM42nwFqLq9todAsCC) -->
+<script>
+  (function (w, d, s, u) {
+    if (w.oaiq) return;
+    var q = function () {
+      q.q.push(arguments);
+    };
+    q.q = [];
+    w.oaiq = q;
+    var js = d.createElement(s);
+    js.async = true;
+    js.src = u;
+    var f = d.getElementsByTagName(s)[0];
+    f.parentNode.insertBefore(js, f);
+  })(window, document, "script", "https://bzrcdn.openai.com/sdk/oaiq.min.js");
+
+  oaiq("init", {
+    pixelId: "WQTcMM42nwFqLq9todAsCC",
+  });
+</script>
+<!-- CHATGPT-ADS-PIXEL-END -->
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -1932,6 +1953,33 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </script>
 
 <script>
+/* ChatGPT Ads: one "lead_created" conversion per successful webinar
+   registration. The submit event only fires once the browser's required-field
+   checks pass. The same event ID goes to the pixel here and, through the
+   lead-capture script below, to the Conversions API (sent server-side by the
+   Apps Script), so OpenAI counts the lead once. The API key is never on this page. */
+(function () {
+    function cookie(name) {
+        var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+        return m ? decodeURIComponent(m[1]) : '';
+    }
+    document.addEventListener('submit', function (ev) {
+        var form = ev.target;
+        if (!form || form.tagName !== 'FORM') { return; }
+        try {
+            var id = 'esc-chn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+            form.setAttribute('data-oai-event-id', id);
+            form.setAttribute('data-oai-oppref', cookie('__oppref'));
+            form.setAttribute('data-oai-obref', cookie('__obref'));
+            if (typeof window.oaiq === 'function') {
+                window.oaiq('measure', 'lead_created', { type: 'customer_action' }, { event_id: id });
+            }
+        } catch (err) { /* never block the real submission */ }
+    }, true);
+})();
+</script>
+
+<script>
 /* Copy each submission to the leads spreadsheet + email alerts.
    Paste the Apps Script /exec URL below to switch this on. Until then it is
    inert - it never touches the existing form submission either way. */
@@ -1986,6 +2034,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             params.append('page_url', location.href);
             params.append('referrer', document.referrer || '');
             if (source) { params.append('source', source); }
+            /* ChatGPT Ads: the Apps Script sends the Conversions API event with this ID */
+            var oaiId = form.getAttribute('data-oai-event-id');
+            if (oaiId) {
+                params.append('oai_event_id', oaiId);
+                params.append('oai_oppref', form.getAttribute('data-oai-oppref') || '');
+                params.append('oai_obref', form.getAttribute('data-oai-obref') || '');
+                params.append('user_agent', navigator.userAgent || '');
+            }
 
             var body = new Blob([params.toString()],
                 { type: 'application/x-www-form-urlencoded;charset=UTF-8' });

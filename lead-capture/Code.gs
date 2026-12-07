@@ -75,6 +75,14 @@ var SHEET_TAB = 'Leads';
 /** Set false for spreadsheet-only, no email alerts. */
 var SEND_EMAILS = true;
 
+/**
+ * ChatGPT Ads Conversions API. Sent only for leads that carry an
+ * oai_event_id (today: the Chennai page). The API KEY IS NOT IN THIS FILE:
+ * Project Settings → Script Properties → add  OPENAI_CAPI_KEY = sk-svcacct-...
+ */
+var OAI_PIXEL_ID = 'WQTcMM42nwFqLq9todAsCC';
+var OAI_CAPI_URL = 'https://bzr.openai.com/v1/events?pid=' + OAI_PIXEL_ID;
+
 // ──────────────────────────── END OF CONFIG ────────────────────────────────
 
 var HEADERS = [
@@ -101,6 +109,12 @@ function doPost(e) {
         // Row is already saved; never lose a lead because email failed.
         console.error('Email failed: ' + mailErr);
       }
+    }
+    try {
+      sendChatGptLead_(d);
+    } catch (oaiErr) {
+      // Row and email are done; a tracking failure must not affect the lead.
+      console.error('ChatGPT Conversions API failed: ' + oaiErr);
     }
     return json_({ ok: true, location: loc, row: row });
   } catch (err) {
@@ -327,6 +341,79 @@ function sendAlert_(loc, d) {
     replyTo: d.email || undefined,
     name: 'ESC Landing Pages'
   });
+}
+
+/* ─────────────────── ChatGPT Ads Conversions API (lead_created) ─────────────────── */
+
+/**
+ * Sends one lead_created event. Its id equals the pixel's event_id on the
+ * landing page, so OpenAI keeps whichever arrives first and ignores the other.
+ * Identifiers are normalised and SHA-256 hashed as OpenAI's docs require.
+ */
+function sendChatGptLead_(d, validateOnly) {
+  if (!d.oai_event_id) { return null; }
+  var key = PropertiesService.getScriptProperties().getProperty('OPENAI_CAPI_KEY');
+  if (!key) { console.warn('OPENAI_CAPI_KEY script property not set - ChatGPT event skipped'); return null; }
+
+  var user = {};
+  var email = String(d.email || '').trim().toLowerCase();
+  if (email.indexOf('@') > 0) { user.emails_sha256 = [sha256Hex_(email)]; }
+  var phone = normalisePhone_(d.phone_number);
+  if (phone) { user.phone_numbers_sha256 = [sha256Hex_(phone)]; }
+  if (d.oai_obref) { user.obref = String(d.oai_obref); }
+  if (d.user_agent) { user.user_agent = String(d.user_agent); }
+
+  var event = {
+    id: String(d.oai_event_id),
+    type: 'lead_created',
+    timestamp_ms: Date.now(),
+    source_url: String(d.page_url || 'https://www.europestudycentre.com/'),
+    action_source: 'web',
+    data: { type: 'customer_action' }
+  };
+  if (d.oai_oppref) { event.oppref = String(d.oai_oppref); }
+  if (Object.keys(user).length) { event.user = user; }
+
+  var res = UrlFetchApp.fetch(OAI_CAPI_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + key },
+    payload: JSON.stringify({ validate_only: !!validateOnly, events: [event] }),
+    muteHttpExceptions: true
+  });
+  var code = res.getResponseCode();
+  if (code >= 300) { console.error('ChatGPT CAPI HTTP ' + code + ': ' + res.getContentText()); }
+  return { code: code, body: res.getContentText() };
+}
+
+/** Digits only with country code, no '+' or leading zeros (8-15 digits). India assumed for 10-digit numbers. */
+function normalisePhone_(raw) {
+  var digits = String(raw || '').replace(/\D/g, '').replace(/^0+/, '');
+  if (digits.length === 10) { digits = '91' + digits; }
+  return (digits.length >= 8 && digits.length <= 15) ? digits : '';
+}
+
+function sha256Hex_(value) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, value, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+
+/**
+ * RUN ONCE after setting OPENAI_CAPI_KEY (also grants the "connect to an
+ * external service" permission). Uses validate_only, so nothing is recorded
+ * in Ads Manager. Expect "HTTP 200" in the log.
+ */
+function testChatGptCapi() {
+  var r = sendChatGptLead_({
+    oai_event_id: 'esc-capi-test-' + Date.now(),
+    email: 'test@example.com',
+    phone_number: '9840012345',
+    page_url: 'https://lp.europestudycentre.com/chennai',
+    user_agent: 'ESC Apps Script test'
+  }, true);
+  var msg = r ? ('HTTP ' + r.code + ' ' + r.body) : 'Skipped - set the OPENAI_CAPI_KEY script property first.';
+  Logger.log(msg);
+  return msg;
 }
 
 function esc_(s) {

@@ -153,3 +153,34 @@ deployment instead, you get a new URL and must update the pages.
 `ESC-Leads-<City>.xlsx` are offline templates with the exact column layout — for
 reference, or to import into Excel/Sheets if you'd rather start from a file than
 let `createSpreadsheets()` build them. The live capture uses the Google Sheets.
+
+---
+
+## ChatGPT Ads conversions (Chennai page) — Conversions API
+
+The Chennai page fires the ChatGPT Ads pixel (`lead_created`) on every valid
+webinar registration and sends the same event ID here. `Code.gs` then sends the
+matching **server-side Conversions API** event, so OpenAI counts each lead once.
+Other city pages don't send an event ID, so nothing changes for them.
+
+**The API key is never in the page or in Code.gs.** Set it once:
+
+1. Paste the updated `Code.gs` over the old one (**Ctrl+A**, paste, **Ctrl+S**).
+2. **Project Settings** (gear icon) → **Script Properties** → **Add script property**
+   - Property: `OPENAI_CAPI_KEY`
+   - Value: the `sk-svcacct-…` Conversions API key from ChatGPT Ads Manager
+3. Select **`testChatGptCapi`** → **Run**. Approve the new permission
+   ("Connect to an external service"). The log should show `HTTP 200` and
+   `accepted_events`. It uses `validate_only`, so nothing is recorded.
+4. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.**
+   The `/exec` URL stays the same. Without a new version the live endpoint keeps
+   running the old code.
+
+What each event carries: the shared event ID, `lead_created` /
+`customer_action`, the page URL, the ad-click reference (`__oppref` cookie) and
+browser reference (`__obref`), the browser user agent, and the lead's email and
+phone **SHA-256 hashed** (normalised per OpenAI's rules: email lower-cased; phone
+digits with country code, 91 added to 10-digit numbers).
+
+Errors never affect the lead: the row and email are saved first, and a failed
+API call is only written to the script's **Executions** log.
